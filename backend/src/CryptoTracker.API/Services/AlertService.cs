@@ -7,10 +7,17 @@ namespace CryptoTracker.API.Services;
 
 public class AlertService(AppDbContext db) : IAlertService
 {
+    // Matches the column width (nvarchar(50)) so an oversized value fails validation
+    // with a clear 400 instead of the DB throwing on insert (500).
+    private const int MaxSymbolLength = 50;
+
     public async Task<AlertResponse> CreateAsync(int userId, CreateAlertRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Symbol))
             throw new ArgumentException("Sembol boş olamaz.");
+
+        if (request.Symbol.Trim().Length > MaxSymbolLength)
+            throw new ArgumentException($"Sembol en fazla {MaxSymbolLength} karakter olabilir.");
 
         if (request.TargetPrice <= 0)
             throw new ArgumentException("Hedef fiyat sıfırdan büyük olmalıdır.");

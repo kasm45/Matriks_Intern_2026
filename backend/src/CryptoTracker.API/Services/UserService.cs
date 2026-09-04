@@ -7,6 +7,8 @@ namespace CryptoTracker.API.Services;
 
 public class UserService(AppDbContext db) : IUserService
 {
+    private const int MinPasswordLength = 8;
+
     public async Task<UserDto> GetByIdAsync(int id)
     {
         var user = await db.Users
@@ -14,7 +16,7 @@ public class UserService(AppDbContext db) : IUserService
                 .ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(u => u.Id == id);
 
-        if (user == null) throw new Exception("Kullanıcı bulunamadı.");
+        if (user == null) throw new KeyNotFoundException("Kullanıcı bulunamadı.");
 
         return MapToDto(user);
     }
@@ -36,19 +38,19 @@ public class UserService(AppDbContext db) : IUserService
                 .ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(u => u.Id == id);
 
-        if (user == null) throw new Exception("Kullanıcı bulunamadı.");
+        if (user == null) throw new KeyNotFoundException("Kullanıcı bulunamadı.");
 
         if (!string.IsNullOrWhiteSpace(request.Username) && request.Username != user.Username)
         {
             if (await db.Users.AnyAsync(u => u.Username == request.Username && u.Id != id))
-                throw new Exception("Bu kullanıcı adı zaten kullanımda.");
+                throw new ArgumentException("Bu kullanıcı adı zaten kullanımda.");
             user.Username = request.Username;
         }
 
         if (!string.IsNullOrWhiteSpace(request.Email) && request.Email != user.Email)
         {
             if (await db.Users.AnyAsync(u => u.Email == request.Email && u.Id != id))
-                throw new Exception("Bu email zaten kullanımda.");
+                throw new ArgumentException("Bu email zaten kullanımda.");
             user.Email = request.Email;
         }
 
@@ -58,11 +60,14 @@ public class UserService(AppDbContext db) : IUserService
 
     public async Task ChangePasswordAsync(int id, ChangePasswordRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < MinPasswordLength)
+            throw new ArgumentException($"Yeni şifre en az {MinPasswordLength} karakter olmalıdır.");
+
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id);
-        if (user == null) throw new Exception("Kullanıcı bulunamadı.");
+        if (user == null) throw new KeyNotFoundException("Kullanıcı bulunamadı.");
 
         if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
-            throw new Exception("Mevcut şifre hatalı.");
+            throw new ArgumentException("Mevcut şifre hatalı.");
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
         await db.SaveChangesAsync();

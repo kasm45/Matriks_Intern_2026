@@ -95,6 +95,43 @@ public class AuditLogServiceTests
         Assert.All(result, r => Assert.Equal(DateTimeKind.Utc, r.CreatedAt.Kind));
     }
 
+    [Fact]
+    public async Task LogAsync_PersistsSanitizedEntry()
+    {
+        await using var db = await SeedLogsAsync();
+        var service = new AuditLogService(db);
+
+        await service.LogAsync(10, AuditLogActions.RoleAssigned, targetId: 7, details: "  RoleId=3 assigned to UserId=7  ");
+
+        var log = await db.AuditLogs.SingleAsync(a => a.Action == AuditLogActions.RoleAssigned);
+        Assert.Equal(10, log.ActorUserId);
+        Assert.Equal(7, log.TargetId);
+        Assert.Equal("RoleId=3 assigned to UserId=7", log.Details);
+    }
+
+    [Fact]
+    public async Task LogAsync_TruncatesOverlongDetails()
+    {
+        await using var db = await SeedLogsAsync();
+        var service = new AuditLogService(db);
+        var overlong = new string('x', 3000);
+
+        await service.LogAsync(10, AuditLogActions.RoleRemoved, targetId: 7, details: overlong);
+
+        var log = await db.AuditLogs.SingleAsync(a => a.Action == AuditLogActions.RoleRemoved);
+        Assert.Equal(2000, log.Details!.Length);
+    }
+
+    [Fact]
+    public async Task LogAsync_RejectsEmptyAction()
+    {
+        await using var db = await SeedLogsAsync();
+        var service = new AuditLogService(db);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.LogAsync(10, action: "", targetId: 7, details: null));
+    }
+
     private static async Task<AppDbContext> SeedLogsAsync()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()

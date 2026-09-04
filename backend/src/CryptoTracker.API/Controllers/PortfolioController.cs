@@ -6,6 +6,11 @@ using System.Security.Claims;
 
 namespace CryptoTracker.API.Controllers;
 
+/// <summary>
+/// Virtual (simulated) portfolio: balance, holdings, transaction history, and manual buy/sell.
+/// All trades are recorded only in this application's own SQL Server ledger — no real or
+/// Binance Testnet order is ever placed from this controller.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]

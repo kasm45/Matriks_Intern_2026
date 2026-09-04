@@ -6,11 +6,17 @@ using System.Security.Claims;
 
 namespace CryptoTracker.API.Controllers;
 
+/// <summary>
+/// Price alerts checked server-side by the background AlertMonitorService, independent of
+/// whether the owning user's browser is open. All endpoints require authentication and
+/// operate only on the caller's own alerts.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
 public class AlertController(IAlertService alertService) : ControllerBase
 {
+    /// <summary>Creates a price alert for the caller (minute/hourly/daily check interval).</summary>
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateAlertRequest request, CancellationToken cancellationToken)
     {

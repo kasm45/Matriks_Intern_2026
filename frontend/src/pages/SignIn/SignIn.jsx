@@ -47,9 +47,19 @@ export default function SignIn() {
             loginUser(res.data.token, res.data);
             navigate('/');
         } catch (err) {
+            // Backend validation/business errors are returned as { error: "..." } by
+            // ErrorHandlingMiddleware, not { message: "..." } — check both, and never
+            // render anything that isn't already a string.
+            const backendError =
+                typeof err.response?.data?.error === 'string'
+                    ? err.response.data.error
+                    : typeof err.response?.data?.message === 'string'
+                        ? err.response.data.message
+                        : 'Giriş başarısız. Bilgilerinizi kontrol edin.';
+
             setErrors({
                 ...errors,
-                global: err.response?.data?.message || 'Giriş başarısız. Bilgilerinizi kontrol edin.'
+                global: backendError
             });
         } finally {
             setLoading(false);

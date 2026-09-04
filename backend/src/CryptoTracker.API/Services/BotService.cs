@@ -15,6 +15,10 @@ public class BotService(
     private readonly int _expirationMinutes = options.Value.SignalExpirationMinutes;
     private bool IsRelational => db.Database.ProviderName != "Microsoft.EntityFrameworkCore.InMemory";
 
+    // Matches the column width (nvarchar(50)) so an oversized value fails validation
+    // with a clear 400 instead of the DB throwing on insert (500).
+    private const int MaxSymbolLength = 50;
+
     public async Task<List<BotResponse>> GetBotsByUserAsync(
         int userId, CancellationToken cancellationToken = default)
     {
@@ -31,6 +35,9 @@ public class BotService(
     {
         if (string.IsNullOrWhiteSpace(request.Symbol))
             throw new ArgumentException("Sembol boş olamaz.");
+
+        if (request.Symbol.Trim().Length > MaxSymbolLength)
+            throw new ArgumentException($"Sembol en fazla {MaxSymbolLength} karakter olabilir.");
 
         if (request.TradeQuantity <= 0)
             throw new ArgumentException("İşlem miktarı sıfırdan büyük olmalıdır.");

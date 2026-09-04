@@ -4,6 +4,13 @@ using System.Text.Json;
 
 namespace CryptoTracker.API.Services;
 
+/// <summary>
+/// Signed (HMAC-SHA256) client for the Binance Testnet REST API. SCOPE: account/balance
+/// queries only (<see cref="GetAccountAsync"/>). This client has no order-placement method
+/// and is not called anywhere in the bot/portfolio trade-execution path — trades in this
+/// application are recorded exclusively in the internal SQL Server ledger via
+/// <see cref="PortfolioService"/>. See TestnetController and README "Known Limitations".
+/// </summary>
 public class BinanceTestnetClient
 {
     private readonly HttpClient _httpClient;

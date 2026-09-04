@@ -22,6 +22,19 @@ public class AlertServiceTests
     }
 
     [Fact]
+    public async Task Create_rejects_oversized_symbol()
+    {
+        await using var db = CreateDb();
+        var service = new AlertService(db);
+        var overlong = new string('A', 51);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.CreateAsync(1, new CreateAlertRequest(overlong, 100m, AlertDirection.Above)));
+
+        Assert.Contains("50", ex.Message);
+    }
+
+    [Fact]
     public async Task Create_rejects_undefined_interval()
     {
         await using var db = CreateDb();

@@ -21,4 +21,6 @@ public static class AuditLogActions
 {
     public const string BotForceStopped = "BotForceStopped";
     public const string BotFlagged = "BotFlagged";
+    public const string RoleAssigned = "RoleAssigned";
+    public const string RoleRemoved = "RoleRemoved";
 }

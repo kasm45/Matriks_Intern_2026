@@ -8,6 +8,33 @@ namespace CryptoTracker.API.Services;
 public class AuditLogService(AppDbContext db) : IAuditLogService
 {
     public const int MaxResults = 200;
+    private const int MaxDetailsLength = 2000;
+
+    public async Task LogAsync(
+        int actorUserId,
+        string action,
+        int targetId,
+        string? details,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(action))
+            throw new ArgumentException("Action boş olamaz.", nameof(action));
+
+        var sanitized = details?.Trim();
+        if (sanitized is { Length: > MaxDetailsLength })
+            sanitized = sanitized[..MaxDetailsLength];
+
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = actorUserId,
+            Action = action,
+            TargetId = targetId,
+            Details = sanitized,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<AuditLogResponse>> GetAsync(
         DateTime? from,

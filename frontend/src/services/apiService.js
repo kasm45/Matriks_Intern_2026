@@ -4,6 +4,15 @@ const api = axios.create({
     baseURL: process.env.REACT_APP_API_URL || 'http://localhost:5002',
 });
 
+// KNOWN LIMITATION (see README "Known Limitations"): the JWT is kept in localStorage and
+// attached here, in one central place, to every outgoing request. localStorage is readable
+// by any script running on this origin, so a successful XSS attack could exfiltrate the
+// token — this is a real trade-off, not a false-positive. Moving to an httpOnly cookie would
+// remove that risk but requires a backend cookie-auth flow, CSRF protection, and a same-site
+// deployment story; that is a larger architecture change than this hardening pass makes.
+// The safe, already-in-place mitigations are: the token is centralized here (not duplicated
+// across call sites), it expires after 8 hours (see JwtService), and logout (AuthContext)
+// removes it immediately.
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
     if (token) config.headers.Authorization = `Bearer ${token}`;

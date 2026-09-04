@@ -51,8 +51,8 @@ export default function SignUp() {
         if (!form.password) {
             localErrors.password = 'Şifre alanı boş bırakılamaz.';
             isValid = false;
-        } else if (form.password.length < 6) {
-            localErrors.password = 'Şifre en az 6 karakter olmalıdır.';
+        } else if (form.password.length < 8) {
+            localErrors.password = 'Şifre en az 8 karakter olmalıdır.';
             isValid = false;
         }
 
@@ -84,9 +84,19 @@ export default function SignUp() {
             loginUser(res.data.token, res.data);
             navigate('/');
         } catch (err) {
+            // Backend validation/business errors are returned as { error: "..." } by
+            // ErrorHandlingMiddleware, not { message: "..." } — check both, and never
+            // render anything that isn't already a string.
+            const backendError =
+                typeof err.response?.data?.error === 'string'
+                    ? err.response.data.error
+                    : typeof err.response?.data?.message === 'string'
+                        ? err.response.data.message
+                        : 'Kayıt başarısız. Lütfen tekrar deneyin.';
+
             setErrors({
                 ...errors,
-                global: err.response?.data?.message || 'Kayıt başarısız. Lütfen tekrar deneyin.'
+                global: backendError
             });
         } finally {
             setLoading(false);

@@ -9,6 +9,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CryptoTracker.API.Controllers;
 
+/// <summary>
+/// Administrative oversight of trading bots and virtual portfolios: listing, force-stopping
+/// ("kill switch"), flagging suspected overtrading, and reading the administrative audit log.
+/// The audit log intentionally covers only these bot-administration and role-management
+/// actions (see AuditLogActions) — it is not a general application audit trail.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin,SuperAdmin")]
@@ -165,6 +171,7 @@ public class AdminController : ControllerBase
         return Ok(new { message = "Bot şüpheli olarak işaretlendi." });
     }
 
+    /// <summary>Returns audit log entries, newest first by default, optionally filtered by date range.</summary>
     [HttpGet("audit-log")]
     public async Task<IActionResult> GetAuditLog(
         [FromQuery] DateTime? from,

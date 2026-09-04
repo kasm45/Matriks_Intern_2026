@@ -1,3 +1,9 @@
+# Local development only: this compose file provisions SQL Server for the API to connect to
+# via `dotnet run` (see backend/src/CryptoTracker.API). The API itself is intentionally NOT
+# composed here — see README "Known Limitations" for why (native `dotnet run`/`npm start` is
+# the documented, verified workflow; a composed API service was evaluated but not added in
+# this pass because its container-networking/environment-variable setup could not be
+# end-to-end verified in this environment).
 services:
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -9,6 +15,14 @@ services:
       - "14330:1433"
     volumes:
       - cryptotracker_db:/var/opt/mssql
+    healthcheck:
+      # mssql-tools18 (bundled in the 2022-latest image); -C trusts the server's
+      # self-signed cert for this local-only health probe.
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
 volumes:
   cryptotracker_db:

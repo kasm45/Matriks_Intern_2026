@@ -6,6 +6,12 @@ using System.Security.Claims;
 
 namespace CryptoTracker.API.Controllers;
 
+/// <summary>
+/// RSI trading bots. An active bot is evaluated by the background BotMonitorService, which
+/// executes BUY/SELL automatically against the caller's virtual portfolio (internal ledger)
+/// when the RSI zone-entry condition fires — no Binance Testnet order is placed by this flow.
+/// See <see cref="Backtest"/> for a pure historical simulation of the same strategy.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -103,7 +109,9 @@ public class BotController(
     }
 
     /// <summary>
-    /// Pure historical RSI backtest. Never places orders or mutates portfolio/bot state.
+    /// Pure historical RSI backtest over Binance public kline data for the given date range.
+    /// Never places a real or Testnet order and never mutates portfolio/bot state — it only
+    /// returns the signals and hypothetical profit/loss the strategy would have produced.
     /// </summary>
     [HttpPost("{id:int}/backtest")]
     public async Task<IActionResult> Backtest(

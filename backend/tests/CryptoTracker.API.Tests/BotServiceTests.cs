@@ -58,6 +58,19 @@ public class BotServiceTests
     }
 
     [Fact]
+    public async Task Create_OversizedSymbol_Throws()
+    {
+        await using var db = CreateDb();
+        var service = CreateService(db);
+        var overlong = new string('A', 51);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.CreateBotAsync(User1, new CreateBotRequest(overlong, 30m, 70m, 1m)));
+
+        Assert.Contains("50", ex.Message);
+    }
+
+    [Fact]
     public async Task Create_NonPositiveQuantity_Throws()
     {
         await using var db = CreateDb();
